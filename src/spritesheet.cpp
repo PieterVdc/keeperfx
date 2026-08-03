@@ -33,6 +33,7 @@ namespace {
 
 using offset_list = std::vector<std::pair<uint32_t, size_t>>;
 
+
 bool load_index_file(TbSpriteSheet & sheet, offset_list & offsets, const char * filename)
 {
     const auto fname = modify_data_load_filename_function(filename);
@@ -47,8 +48,16 @@ bool load_index_file(TbSpriteSheet & sheet, offset_list & offsets, const char * 
     offsets.reserve(num_sprites + 1);
     for (size_t i = 0; i < num_sprites; ++i) {
         const auto & entry = entries[i];
-        sheet.sprites.emplace_back(TbSprite{nullptr, entry.width, entry.height});
-        offsets.emplace_back(entry.offset, i);
+        const auto offset = __builtin_bswap32(entry.offset);
+#ifdef SPRITE_FORMAT_V2
+        const auto width = __builtin_bswap16(entry.width);
+        const auto height = __builtin_bswap16(entry.height);
+#else
+        const auto width = entry.width;
+        const auto height = entry.height;
+#endif
+        sheet.sprites.emplace_back(TbSprite{nullptr, width, height});
+        offsets.emplace_back(offset, i);
     }
     return true;
 }
@@ -73,7 +82,7 @@ bool load_data_file(TbSpriteSheet & sheet, offset_list & offsets, const char * f
         const auto sprite_idx = offsets[i].second;
         auto & sprite = sheet.sprites[sprite_idx];
         auto & data = sheet.data[sprite_idx];
-        data = std::move(std::vector<unsigned char>(first, last));
+        data.assign(first, last);
         sprite.Data = data.data();
     }
     return true;
@@ -90,9 +99,21 @@ extern "C" TbSpriteSheet * create_spritesheet()
     }
     return nullptr;
 }
+#include <ogc/system.h>
+void debug_memory()
+{
+    SYS_Report("arena1 lo=%08x hi=%08x\n",
+        SYS_GetArena1Lo(),
+        SYS_GetArena1Hi());
+
+    SYS_Report("arena2 lo=%08x hi=%08x\n",
+        SYS_GetArena2Lo(),
+        SYS_GetArena2Hi());
+}
 
 extern "C" TbSpriteSheet * load_spritesheet(const char * data_fname, const char * index_fname)
 {
+    debug_memory();
     try {
         auto sheet = std::make_unique<TbSpriteSheet>();
         offset_list offsets;

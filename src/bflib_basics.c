@@ -54,7 +54,7 @@ unsigned long llong (unsigned char *p)
     n = (n << 8) + p[2];
     n = (n << 8) + p[1];
     n = (n << 8) + p[0];
-    return n;
+    return __builtin_bswap32(n);
 }
 
 /* Return the little-endian word at p. */
@@ -62,7 +62,7 @@ unsigned long lword (unsigned char *p)
 {
     unsigned long n = p[1];
     n = (n << 8) + p[0];
-    return n;
+    return __builtin_bswap16(n);
 }
 
 /**

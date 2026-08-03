@@ -61,12 +61,34 @@ void dump_backtrace()
 
 static void my_panic_handler(unsigned exid, PPCContext* ctx)
 {
-    SYS_Report("\n=== KeeperFX exception ===\n");
-    SYS_Report("Exception: %u\n", exid);
-    SYS_Report("PC: %08x\n", ctx->pc);
-    SYS_Report("LR: %08x\n", ctx->lr);
 
-    dump_backtrace();
+    SYS_Report("=== KeeperFX exception ===\n");
+    SYS_Report("Exception: %u\n", exid);
+
+    SYS_Report("PC : %08x\n", ctx->pc);
+    SYS_Report("LR : %08x\n", ctx->lr);
+    SYS_Report("CTR: %08x\n", ctx->ctr);
+    SYS_Report("MSR: %08x\n", ctx->msr);
+    SYS_Report("CR : %08x\n", ctx->cr);
+    SYS_Report("XER: %08x\n", ctx->xer);
+
+    for (int i = 0; i < 32; i += 4)
+    {
+        SYS_Report(
+            "r%-2d=%08x r%-2d=%08x r%-2d=%08x r%-2d=%08x\n",
+            i,   ctx->gpr[i],
+            i+1, ctx->gpr[i+1],
+            i+2, ctx->gpr[i+2],
+            i+3, ctx->gpr[i+3]);
+    }
+
+    u32* sp = (u32*)ctx->gpr[1];
+
+    for (int i = 0; i < 8; i++)
+    {
+        SYS_Report("%08x: %08x\n",
+            (u32)&sp[i], sp[i]);
+    }
 
     while (1)
     {

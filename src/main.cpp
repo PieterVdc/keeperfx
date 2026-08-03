@@ -4590,11 +4590,14 @@ int LbBullfrogMain(unsigned short argc, char *argv[])
         }
         load_unifont_files();
     }
+    SYS_Report("LbBullfrogMain: unifont files loaded\n");
     if ( retval == 1 )
     {
         api_init_server();
         game_loop();
     }
+    SYS_Report("LbBullfrogMain: gameloop_complete\n");
+
     reset_game();
     LbScreenReset(true);
     if ( retval == 0 )
