@@ -9292,4 +9292,156 @@ void render_set_sprite_debug(int level)
             render_sprite_debug_fn = &render_sprite_debug_id;
     }
 }
+
+static void update_block_pointed(int i,long x, long x_frac, long y, long y_frac)
+{
+    struct Map *mapblk;
+    struct Column *colmn;
+    short visible;
+    unsigned int smask;
+    long k;
+
+    if (i > 0)
+    {
+      mapblk = get_map_block_at(x,y);
+      visible = map_block_revealed(mapblk, my_player_number);
+      if ((!visible) || (get_mapblk_column_index(mapblk) > 0))
+      {
+        if (visible)
+          k = get_mapblk_column_index(mapblk);
+        else
+          k = game.unrevealed_column_idx;
+        colmn = get_column(k);
+        smask = colmn->solidmask;
+        if ((temp_cluedo_mode) && (smask != 0))
+        {
+          if (visible)
+            k = get_mapblk_column_index(mapblk);
+          else
+            k = game.unrevealed_column_idx;
+          colmn = get_column(k);
+          if (colmn->solidmask >= 8)
+          {
+            if ( (!visible) || (((mapblk->flags & SlbAtFlg_IsRoom) == 0)) )
+              smask &= 3;
+          }
+        }
+        if (smask & (1 << (i-1)))
+        {
+          pointed_at_frac_x = x_frac;
+          pointed_at_frac_y = y_frac;
+          block_pointed_at_x = x;
+          block_pointed_at_y = y;
+          me_pointed_at = mapblk;
+        }
+        if (((!temp_cluedo_mode) && (i == 5)) || ((temp_cluedo_mode) && (i == 2)))
+        {
+          top_pointed_at_frac_x = x_frac;
+          top_pointed_at_frac_y = y_frac;
+          top_pointed_at_x = x;
+          top_pointed_at_y = y;
+        }
+      }
+    } else
+    {
+        mapblk = get_map_block_at(x,y);
+        floor_pointed_at_x = x;
+        floor_pointed_at_y = y;
+        block_pointed_at_x = x;
+        block_pointed_at_y = y;
+        pointed_at_frac_x = x_frac;
+        pointed_at_frac_y = y_frac;
+        me_pointed_at = mapblk;
+    }
+}
+
+static void update_blocks_pointed(void)
+{
+    int32_t x;
+    int32_t y;
+    int32_t x_frac;
+    int32_t y_frac;
+    int64_t hori_ptr_y;
+    int64_t vert_ptr_y;
+    int64_t hori_hdelta_y;
+    int64_t vert_hdelta_y;
+    int64_t hori_ptr_x;
+    int64_t vert_ptr_x;
+    int64_t hvdiv_x;
+    int64_t hvdiv_y;
+    int64_t lltmp;
+    int64_t k;
+    int i;
+    SYNCDBG(19,"Starting");
+    if ((!vert_offset[1]) && (!hori_offset[1]))
+    {
+        block_pointed_at_x = 0;
+        block_pointed_at_y = 0;
+        me_pointed_at = INVALID_MAP_BLOCK;//get_map_block_at(0,0);
+    } else
+    {
+        hori_ptr_y = (int64_t)hori_offset[0] * (pointer_y - y_init_off);
+        vert_ptr_y = (int64_t)vert_offset[0] * (pointer_y - y_init_off);
+        hori_hdelta_y = (int64_t)hori_offset[0] * ((long)high_offset[1] >> 8);
+        vert_hdelta_y = (int64_t)vert_offset[0] * ((long)high_offset[1] >> 8);
+        vert_ptr_x = ((int64_t)vert_offset[1] * (pointer_x - x_init_off)) >> 1;
+        hori_ptr_x = ((int64_t)hori_offset[1] * (pointer_x - x_init_off)) >> 1;
+        lltmp = hori_offset[0] * (int64_t)vert_offset[1] - vert_offset[0] * (int64_t)hori_offset[1];
+        hvdiv_x = (lltmp >> 11);
+        if (hvdiv_x == 0) hvdiv_x = 1;
+        lltmp = vert_offset[0] * (int64_t)hori_offset[1] - hori_offset[0] * (int64_t)vert_offset[1];
+        hvdiv_y = (lltmp >> 11);
+        if (hvdiv_y == 0) hvdiv_y = 1;
+        for (i=0; i < 8; i++)
+        {
+          k = (vert_ptr_x - (vert_ptr_y >> 1)) / hvdiv_x;
+          x_frac = (k & 3) << 6;
+          x = k >> 2;
+          k = (hori_ptr_x - (hori_ptr_y >> 1)) / hvdiv_y;
+          y_frac = (k & 3) << 6;
+          y = k >> 2;
+          if ((x >= 0) && (x < game.map_subtiles_x) && (y >= 0) && (y < game.map_subtiles_y))
+          {
+              update_block_pointed(i,x,x_frac,y,y_frac);
+          }
+          hori_ptr_y -= hori_hdelta_y;
+          vert_ptr_y -= vert_hdelta_y;
+        }
+    }
+    SYNCDBG(19,"Finished");
+}
+
+void engine(struct PlayerInfo *player, struct Camera *cam)
+{
+    TbGraphicsWindow grwnd;
+    TbGraphicsWindow ewnd;
+    unsigned short flg_mem;
+
+    SYNCDBG(9,"Starting");
+
+    flg_mem = RendererGetDrawFlags();
+    update_engine_settings();
+    mx = cam->mappos.x.val;
+    my = cam->mappos.y.val;
+    mz = cam->mappos.z.val;
+    pointer_x = (GetMouseX() - local_state.engine_window_x) / pixel_size;
+    pointer_y = (GetMouseY() - local_state.engine_window_y) / pixel_size;
+    lens = cam->horizontal_fov * scale_value_by_horizontal_resolution(4) / pixel_size;
+    if (lens_mode == 0)
+        update_blocks_pointed();
+    update_local_mouse_light();
+    LbScreenStoreGraphicsWindow(&grwnd);
+    store_engine_window(&ewnd,pixel_size);
+    view_height_over_2 = ewnd.height/2;
+    view_width_over_2 = ewnd.width/2;
+    LbScreenSetGraphicsWindow(ewnd.x, ewnd.y, ewnd.width, ewnd.height);
+    setup_vecs(lbDisplay.GraphicsWindowPtr, NULL, RendererScreenWidth(), ewnd.width, ewnd.height);
+    WorldViewRenderer_BeginWorldPass(ewnd.width, ewnd.height, ewnd.x, ewnd.y);
+    RendererSetGameViewport(ewnd.x, ewnd.y, ewnd.width, ewnd.height);
+    camera_zoom = scale_camera_zoom_to_screen(cam->zoom);
+    draw_view(cam, 0);
+    RendererSetDrawFlags(flg_mem);
+    thing_being_displayed = 0;
+    LbScreenLoadGraphicsWindow(&grwnd);
+}
 /******************************************************************************/

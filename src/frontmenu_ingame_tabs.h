@@ -52,6 +52,7 @@ extern char gui_door_type_highlighted;
 extern char gui_trap_type_highlighted;
 extern char gui_creature_type_highlighted;
 extern unsigned long first_person_instance_top_half_selected;
+extern char no_of_breeds_owned;
 
 #pragma pack()
 /******************************************************************************/

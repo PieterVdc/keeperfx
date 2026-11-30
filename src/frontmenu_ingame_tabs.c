@@ -108,6 +108,7 @@ char gui_door_type_highlighted;
 char gui_trap_type_highlighted;
 char gui_creature_type_highlighted;
 unsigned long first_person_instance_top_half_selected;
+char no_of_breeds_owned;
 
 static unsigned char info_page;
 
@@ -2136,6 +2137,80 @@ void gui_scroll_activity_down(struct GuiButton *gbtn)
 {
     if (top_of_breed_list + 6 < no_of_breeds_owned)
         top_of_breed_list++;
+}
+
+void update_creatr_model_activities_list(TbBool forced)
+{
+    struct Dungeon *dungeon = get_my_dungeon();
+    ThingModel crmodel;
+    int num_breeds = no_of_breeds_owned;
+    TbBool changed = false;
+
+    // Add to breed activities
+    for (crmodel = 1; crmodel < game.conf.crtr_conf.model_count; crmodel++)
+    {
+        if ((dungeon->owned_creatures_of_model[crmodel] > 0)
+            && (crmodel != get_players_spectator_model(my_player_number)))
+        {
+            TbBool found = false;
+            for (int i = 0; i < num_breeds; i++)
+            {
+                if (breed_activities[i] == crmodel)
+                {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found)
+            {
+                changed = true;
+                breed_activities[num_breeds] = crmodel;
+                num_breeds++;
+            }
+        }
+    }
+
+    // Remove from breed activities
+    for (crmodel = 1; crmodel < game.conf.crtr_conf.model_count; crmodel++)
+    {
+        if ((dungeon->owned_creatures_of_model[crmodel] <= 0)
+          && (crmodel != get_players_special_digger_model(my_player_number)))
+        {
+            for (int i = 0; i < num_breeds; i++)
+            {
+                if (breed_activities[i] == crmodel)
+                {
+                    for (; i < num_breeds-1;  i++) {
+                        breed_activities[i] = breed_activities[i+1];
+                    }
+                    changed = true;
+                    num_breeds--;
+                    breed_activities[i] = 0;
+                    break;
+                }
+            }
+        }
+        no_of_breeds_owned = num_breeds;
+    }
+
+    // Reorder breed activities to ensure diggers are correctly positioned
+    if (changed || forced)
+    {
+        struct CreatureModelConfig* crconf;
+        ThingModel temp;
+        int write_idx = 1;
+        for (int i = 1; i < num_breeds; i++)
+        {
+            crconf = creature_stats_get(breed_activities[i]);
+            if (any_flag_is_set(crconf->model_flags, (CMF_IsDiggingCreature | CMF_IsSpecDigger)))
+            {
+                temp = breed_activities[i];
+                memmove(&breed_activities[write_idx + 1], &breed_activities[write_idx], (i - write_idx) * sizeof(ThingModel));
+                breed_activities[write_idx] = temp;
+                write_idx++;
+            }
+        }
+    }
 }
 
 void gui_area_ally(struct GuiButton *gbtn)

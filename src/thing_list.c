@@ -1338,8 +1338,6 @@ void update_things(void)
 {
     KFX_C_ZONE_BEGIN(ctx_update_things, "update_things");
     SYNCDBG(7,"Starting");
-    optimised_lights = 0;
-    total_lights = 0;
     do_lights = game.lish.light_enabled;
 
     KFX_C_PLOT("Creatures", game.thing_lists[TngList_Creatures].count);

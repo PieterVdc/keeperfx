@@ -8091,6 +8091,23 @@ TbBool script_change_creatures_annoyance(PlayerNumber plyr_idx, ThingModel crmod
     return true;
 }
 
+TbBool can_thing_be_queried(struct Thing *thing, PlayerNumber plyr_idx)
+{
+    if ( (!thing_is_creature(thing)) || !( (thing->owner == plyr_idx) || (creature_is_kept_in_custody_by_player(thing, plyr_idx)) ) || (thing->alloc_flags & TAlF_IsInLimbo) || (thing->state_flags & TF1_InCtrldLimbo) || (thing->active_state == CrSt_CreatureUnconscious) )
+    {
+        return false;
+    }
+    unsigned char state = (thing->active_state == CrSt_MoveToPosition) ? thing->continue_state : thing->active_state;
+    if ( (state == CrSt_CreatureSacrifice) || (state == CrSt_CreatureBeingSacrificed) || (state == CrSt_CreatureBeingSummoned) )
+    {
+        return false;
+    }
+    else
+    {
+        return true;
+    }
+}
+
 /******************************************************************************/
 #ifdef __cplusplus
 }

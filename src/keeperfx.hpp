@@ -184,9 +184,7 @@ extern int32_t top_pointed_at_frac_y;
 extern char level_name[88];
 extern char top_of_breed_list;
 /** Amount of different creature kinds the local player has. Used for creatures tab in panel menu. */
-extern char no_of_breeds_owned;
-extern int32_t optimised_lights;
-extern int32_t total_lights;
+
 extern unsigned char do_lights;
 extern struct Thing *thing_pointed_at;
 extern struct Map *me_pointed_at;
@@ -214,7 +212,7 @@ void game_loop(void);
 void update(void);
 void update_gameplay_delta_time(void);
 
-TbBool can_thing_be_queried(struct Thing *thing, PlayerNumber plyr_idx);
+
 TbBool all_dungeons_destroyed(const struct PlayerInfo *win_player);
 void reset_gui_based_on_player_mode(void);
 void reinit_tagged_blocks_for_player(PlayerNumber plyr_idx);

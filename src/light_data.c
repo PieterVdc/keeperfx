@@ -2368,6 +2368,70 @@ void light_init_dungeon_heart(long lgt_id, long min_radius, long min_intensity)
   }
 }
 
+static void set_mouse_light(NetUserId user, TbBool valid, struct Coord3d pos)
+{
+    const int idx = get_user_state(user)->cursor_light_idx;
+    if (idx == 0)
+        return;
+
+    if (valid)
+    {
+        pos.z.val = get_floor_height_at(&pos);
+        light_turn_light_on(idx);
+        light_set_light_position(idx, &pos);
+
+        if (user == get_local_user())
+            game.mouse_light_pos = pos;
+    }
+    else
+    {
+        light_turn_light_off(idx);
+    }
+}
+
+void update_local_mouse_light(void)
+{
+    SYNCDBG(6,"Starting");
+
+    // Avoid glitching during level intro or possess animation
+    if (get_local_user_state()->instance_num != PI_Unset)
+        return;
+    // ... or when watching a replay
+    if (replay.load_enable)
+        return;
+    // ... or during text input (save menu)
+    if (game_is_busy_doing_gui_string_input())
+        return;
+    // ... or in first person
+    if ((get_local_view_type() == PVT_CreatureContrl) || (get_local_view_type() == PVT_CreaturePasngr))
+        return;
+
+    struct Camera *cam = get_local_active_camera();
+    struct Coord3d pos;
+    const TbBool valid = screen_to_map(cam, GetMouseX(), GetMouseY(), &pos);
+
+    NetUserId user = get_local_user();
+    set_mouse_light(user, valid, pos);
+
+    const int idx = get_user_state(user)->cursor_light_idx;
+    if (idx != 0)
+        light_reset_interpolation(idx);
+}
+
+void update_mouse_light(NetUserId user)
+{
+    SYNCDBG(6,"Starting");
+    if (user == get_local_user() && !replay.load_enable)
+        return;
+
+    const struct Packet *pckt = get_packet(user);
+    const TbBool valid = (pckt->control_flags & PCtr_MapCoordsValid) != 0;
+    struct Coord3d pos;
+    pos.x.val = pckt->pos_x;
+    pos.y.val = pckt->pos_y;
+    set_mouse_light(user, valid, pos);
+}
+
 /******************************************************************************/
 #ifdef __cplusplus
 }
