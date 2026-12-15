@@ -26,12 +26,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/stat.h>
-#ifdef _WIN32
-#include <winsock.h>
-#else
-#include <arpa/inet.h>
-#endif
-
 #include "bflib_basics.h"
 #include "bflib_fileio.h"
 #include "globals.h"
@@ -117,10 +111,10 @@ long rnc_unpack (const void *packed, void *unpacked, unsigned int flags
     }
 
     // flip big-endian values
-    header.packed_size = ntohl(header.packed_size);
-    header.packed_crc32 = ntohs(header.packed_crc32);
-    header.unpacked_size = ntohl(header.unpacked_size);
-    header.unpacked_crc32 = ntohs(header.unpacked_crc32);
+    header.packed_size = u32be(header.packed_size);
+    header.packed_crc32 = u16be(header.packed_crc32);
+    header.unpacked_size = u32be(header.unpacked_size);
+    header.unpacked_crc32 = u16be(header.unpacked_crc32);
 
     if ((header.unpacked_size>(1<<30))||(header.packed_size>(1<<30))) {
         return RNC_HEADER_VAL_ERROR;
@@ -454,7 +448,7 @@ long LbFileLengthRnc(const char *fname)
 #if (BFDEBUG_LEVEL > 19)
         LbSyncLog("%s: file size from RNC header: %u bytes\n", fname, header.packed_size);
 #endif
-        flength = ntohl(header.unpacked_size);
+        flength = u32be(header.unpacked_size);
     } else {
 #if (BFDEBUG_LEVEL > 19)
         LbSyncLog("%s: file is not RNC\n", fname);
@@ -477,10 +471,10 @@ long UnpackM1(void * buffer, ulong bufsize)
         return 0;
 
     // flip big-endian values
-    header.packed_size = ntohl(header.packed_size);
-    header.packed_crc32 = ntohs(header.packed_crc32);
-    header.unpacked_size = ntohl(header.unpacked_size);
-    header.unpacked_crc32 = ntohs(header.unpacked_crc32);
+    header.packed_size = u32be(header.packed_size);
+    header.packed_crc32 = u16be(header.packed_crc32);
+    header.unpacked_size = u32be(header.unpacked_size);
+    header.unpacked_crc32 = u16be(header.unpacked_crc32);
     void * unpacked = calloc(header.unpacked_size, 1);
     if (unpacked==NULL) return -1;
     retcode = rnc_unpack(buffer, unpacked, 0);
@@ -548,7 +542,7 @@ long LbFileLoadAtMax(const char *fname, void *buffer, unsigned long max_len)
         rnc_header header;
         memcpy(&header, buffer, sizeof(header));
         // The unpacker trusts the header's packed size; it must not reach past what was read.
-        if ((header.signature == RNC_SIGNATURE) && (ntohl(header.packed_size) > (unsigned long)(disklength - RNC_HEADER_LEN)))
+        if ((header.signature == RNC_SIGNATURE) && (u32be(header.packed_size) > (unsigned long)(disklength - RNC_HEADER_LEN)))
             return LbLoadAtMax_BadPack;
     }
     long unp_length = UnpackM1(buffer, filelength);

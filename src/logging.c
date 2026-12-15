@@ -4,7 +4,7 @@
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
-#else
+#elif !defined(KFX_PLATFORM_WII)
 #include <arpa/inet.h>
 #endif
 #include <SDL3/SDL.h>
@@ -22,6 +22,7 @@ size_t consoleLogArraySize = 0;
 int debug_display_consolelog = 0;
 const char *log_file_name = DEFAULT_LOG_FILENAME;
 
+#if !defined(KFX_PLATFORM_WII)
 static const unsigned char ipv4_prefix[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255};
 
 static int32_t log_address_id(const unsigned char *address)
@@ -106,6 +107,17 @@ static char *LbLogSanitizeAddresses(const char *message)
     *destination = '\0';
     return output;
 }
+#else
+static char *LbLogSanitizeAddresses(const char *message)
+{
+    size_t length = strlen(message);
+    char *output = SDL_malloc(length + 1);
+    if (output != NULL) {
+        memcpy(output, message, length + 1);
+    }
+    return output;
+}
+#endif
 
 static short error_log_initialised = 0;
 static struct TbLog error_log;

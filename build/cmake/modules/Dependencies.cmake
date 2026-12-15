@@ -143,6 +143,56 @@ if(WIN32)
     target_link_libraries(centitoml PUBLIC centijson_static)
     target_include_directories(centitoml INTERFACE "${KFX_CENTITOML_SRC}")
 
+elseif(KFX_PLATFORM_WII)
+    find_package(SDL3 CONFIG REQUIRED)
+    add_library(kfx_sdl3 INTERFACE)
+    target_link_libraries(kfx_sdl3 INTERFACE SDL3::SDL3)
+
+    include(FetchContent)
+    FetchContent_Declare(centijson
+        URL "https://github.com/mity/centijson/archive/refs/tags/v0.0.1.tar.gz"
+        URL_HASH SHA256=a8076a3939358d0f4c8402b21fb9d386684f74b635d91bc8de6446df138dc734
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        SOURCE_SUBDIR kfx-no-cmake)
+    FetchContent_MakeAvailable(centijson)
+    add_library(centijson_static STATIC
+        "${centijson_SOURCE_DIR}/src/json.c"
+        "${centijson_SOURCE_DIR}/src/json-dom.c"
+        "${centijson_SOURCE_DIR}/src/json-ptr.c"
+        "${centijson_SOURCE_DIR}/src/value.c")
+    target_include_directories(centijson_static PUBLIC "${centijson_SOURCE_DIR}/src")
+
+    set(_astro_url "https://raw.githubusercontent.com/cosinekitty/astronomy/v2.1.19/source/c")
+    set(_astro_dir "${D}/astronomy-src")
+    foreach(_f_hash
+            "astronomy.c=388920479d819713963ffd0f8ab0677944f66c6c94239ceddddd3b0d5d064432"
+            "astronomy.h=83a31011957c2b87e22f0828820f370f1a495aa4d51357bb57d714cde839dc00")
+        string(REPLACE "=" ";" _f_hash "${_f_hash}")
+        list(GET _f_hash 0 _f)
+        list(GET _f_hash 1 _hash)
+        if(EXISTS "${_astro_dir}/${_f}")
+            file(SHA256 "${_astro_dir}/${_f}" _have)
+            if(NOT _have STREQUAL _hash)
+                file(REMOVE "${_astro_dir}/${_f}")
+            endif()
+        endif()
+        if(NOT EXISTS "${_astro_dir}/${_f}")
+            message(STATUS "Downloading dep: astronomy/${_f}")
+            file(DOWNLOAD "${_astro_url}/${_f}" "${_astro_dir}/${_f}"
+                EXPECTED_HASH SHA256=${_hash} STATUS _st)
+            list(GET _st 0 _code)
+            if(NOT _code EQUAL 0)
+                message(FATAL_ERROR "Failed to download ${_astro_url}/${_f}: ${_st}")
+            endif()
+        endif()
+    endforeach()
+    add_library(astronomy_static STATIC "${_astro_dir}/astronomy.c")
+    target_include_directories(astronomy_static PUBLIC "${_astro_dir}")
+    target_compile_definitions(astronomy_static PRIVATE ASTRONOMY_ENGINE_WHOLE_SECOND)
+
+    add_library(centitoml OBJECT "${KFX_CENTITOML_SRC}/toml_api.c")
+    target_link_libraries(centitoml PUBLIC centijson_static)
+    target_include_directories(centitoml INTERFACE "${KFX_CENTITOML_SRC}")
 else()
     if(APPLE)
         # Homebrew installs some dependencies "keg-only" (not linked into the
@@ -346,6 +396,9 @@ function(kfx_link_dependencies TARGET)
         if(VCPKG_TOOLCHAIN)
             target_link_libraries(${TARGET} PRIVATE OpenAL::OpenAL)
         endif()
+    elseif(KFX_PLATFORM_WII)
+        target_link_libraries(${TARGET} PRIVATE
+            kfx_sdl3 astronomy_static centijson_static centitoml)
     else()
         target_link_libraries(${TARGET} PRIVATE
             kfx_sdl3

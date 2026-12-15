@@ -129,6 +129,18 @@
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
                 "KFX_DECK_BUNDLE": "ON"
             }
+        },
+        {
+            "name": "wii",
+            "displayName": "Nintendo Wii",
+            "description": "Cross-compile for Nintendo Wii using devkitPro and SDL3. Temporary stubs disable Lua, audio, FMV, networking, custom ZIP assets, and zlib compression.",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/out/build/wii",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_TOOLCHAIN_FILE": "$env{DEVKITPRO}/cmake/Wii.cmake",
+                "DKP_OGC_PLATFORM_LIBRARY": "libogc2"
+            }
         }
     ],
     "buildPresets": [
@@ -225,6 +237,12 @@
             "displayName": "Release MinGW32 HeavyLog",
             "inherits": "HeavyLog",
             "configurePreset": "x86-MinGW32-Release"
+        },
+        {
+            "name": "wii",
+            "displayName": "Nintendo Wii",
+            "configurePreset": "wii",
+            "targets": "keeperfx"
         }
     ]
 }

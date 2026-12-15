@@ -1,6 +1,9 @@
 # Platforms.cmake - platform detection + directory-scope compile definitions.
 
-if(WIN32)
+if(CMAKE_SYSTEM_NAME STREQUAL "NintendoWii")
+    set(KFX_PLATFORM_WII TRUE)
+    kfx_status("PLATFORM" "Nintendo Wii (devkitPPC)")
+elseif(WIN32)
     kfx_status("PLATFORM" "Windows / MinGW-w64 (i686)")
 elseif(APPLE)
     kfx_status("PLATFORM" "macOS (${CMAKE_SYSTEM_PROCESSOR})")
@@ -11,6 +14,9 @@ else()
 endif()
 
 add_compile_definitions("DEBUG=$<IF:$<CONFIG:Debug>,1,0>")
+if(KFX_PLATFORM_WII)
+    add_compile_definitions(KFX_PLATFORM_WII=1)
+endif()
 
 option(KEEPERFX_TRACY "Enable Tracy profiler instrumentation" OFF)
 

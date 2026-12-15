@@ -7,23 +7,35 @@ file(GLOB_RECURSE KEEPERFX_SOURCES_CXX CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/sr
 list(FILTER KEEPERFX_SOURCES_C   EXCLUDE REGEX "/src/ftests/")
 list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/src/ftests/")
 
-# Desktop platform filtering (matches the hand Makefiles).
-# Each platform compiles exactly one Platform<Name>.cpp (see PlatformManager.cpp).
-if(WIN32)
+# Platform filtering.
+# Each platform compiles exactly one platform implementation.
+if(KFX_PLATFORM_WII)
+    list(FILTER KEEPERFX_SOURCES_C EXCLUDE REGEX "/(api|custom_sprites|custom_zip|lua_[^/]+)\\.c$")
+    list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/(bflib_enet|bflib_fmvids|net_portforward)\\.cpp$")
+    list(FILTER KEEPERFX_SOURCES_C EXCLUDE REGEX "/(net_holepunch|net_lan|net_matchmaking)\\.c$")
+    list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/LuaLensEffect\\.cpp$")
+    list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/PlatformLinux\\.cpp$")
+    list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/PlatformMacOS\\.cpp$")
+    list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/PlatformWindows\\.cpp$")
+    list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/WindowCompositorWin\\.cpp$")
+elseif(WIN32)
+    list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/PlatformWii\\.cpp$")
     list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/PlatformLinux\\.cpp$")
     list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/PlatformMacOS\\.cpp$")
 elseif(APPLE)
+    list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/PlatformWii\\.cpp$")
     list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/PlatformWindows\\.cpp$")
     list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/WindowCompositorWin\\.cpp$")
     list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/PlatformLinux\\.cpp$")
 else()
+    list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/PlatformWii\\.cpp$")
     list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/PlatformWindows\\.cpp$")
     list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/WindowCompositorWin\\.cpp$")
     list(FILTER KEEPERFX_SOURCES_CXX EXCLUDE REGEX "/PlatformMacOS\\.cpp$")
 endif()
 
 # Window icon
-if(NOT WIN32)
+if(NOT WIN32 AND NOT KFX_PLATFORM_WII)
     set(KFX_ICON_PNG "${CMAKE_SOURCE_DIR}/res/keeperfx_icon256-24bpp.png")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${KFX_ICON_PNG}")
     file(READ "${KFX_ICON_PNG}" _icon_hex HEX)
@@ -42,6 +54,20 @@ target_compile_definitions(keeperfx       PUBLIC BFDEBUG_LEVEL=0)
 target_compile_definitions(keeperfx_hvlog PUBLIC BFDEBUG_LEVEL=10)
 
 set(KFX_TARGETS keeperfx keeperfx_hvlog)
+
+if(KFX_PLATFORM_WII)
+    if(NOT ELF2DOL_EXE)
+    endif()
+    set_target_properties(keeperfx PROPERTIES OUTPUT_NAME keeperfx_wii SUFFIX ".elf")
+    set_target_properties(keeperfx_hvlog PROPERTIES OUTPUT_NAME keeperfx_hvlog_wii SUFFIX ".elf")
+    foreach(_t IN LISTS KFX_TARGETS)
+        add_custom_command(TARGET ${_t} POST_BUILD
+            COMMAND "${ELF2DOL_EXE}" "$<TARGET_FILE:${_t}>"
+                "$<TARGET_FILE_DIR:${_t}>/$<TARGET_PROPERTY:${_t},OUTPUT_NAME>.dol"
+            COMMENT "Converting ${_t} to DOL"
+            VERBATIM)
+    endforeach()
+endif()
 
 if(WIN32)
     foreach(_t IN LISTS KFX_TARGETS)
@@ -84,6 +110,10 @@ foreach(_t IN LISTS KFX_TARGETS)
     # Put src/ on the include path so sources in subdirectories (src/kfx/platform/, ...)
     # can use "pre_inc.h" and "kfx/platform/Foo.h" style includes.
     target_include_directories(${_t} PRIVATE "${CMAKE_SOURCE_DIR}/src")
+    if(KFX_PLATFORM_WII)
+        target_include_directories(${_t} BEFORE PRIVATE
+            "${CMAKE_SOURCE_DIR}/src/kfx/platform/wii/stubs")
+    endif()
     apply_keeperfx_warnings(${_t})
     apply_keeperfx_link_flags(${_t})
     kfx_link_dependencies(${_t})

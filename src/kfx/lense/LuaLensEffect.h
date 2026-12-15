@@ -23,9 +23,13 @@
 #include <string>
 #include <map>
 
+#ifdef KFX_PLATFORM_WII
+struct lua_State;
+#else
 extern "C" {
     #include <lua.h>
 }
+#endif
 
 /******************************************************************************/
 

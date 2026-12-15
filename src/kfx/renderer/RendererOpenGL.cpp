@@ -38,7 +38,9 @@
 #include "front_simple.h" // engine_palette
 #include "bflib_mouse.h" // LbMouseOnBeginSwap/EndSwap -- submits the cursor sprite around present
 #include <SDL3/SDL.h>
+#ifndef KFX_PLATFORM_WII
 #include <SDL3_image/SDL_image.h> // IMG_SavePNG (screenshots), Todo : move to platform layer
+#endif
 #include <cstring>
 #include <string>
 #include <vector>
@@ -766,6 +768,10 @@ bool RendererOpenGL::ScheduleScreenshot(const char* path, int fmt)
 {
     if (!path || (fmt != 1 && fmt != 2))
         return false;
+#ifdef KFX_PLATFORM_WII
+    if (fmt == 1)
+        return false;
+#endif
     m_impl->screenshot_path = path;
     m_impl->screenshot_fmt  = fmt;
     return true;
@@ -800,8 +806,12 @@ void RendererOpenGL::FGCaptureScreenshot()
                                               flipped.data(), (int)row_bytes);
     if (surf != nullptr)
     {
+#ifdef KFX_PLATFORM_WII
+        bool ok = SDL_SaveBMP(surf, m_impl->screenshot_path.c_str());
+#else
         bool ok = (m_impl->screenshot_fmt == 1) ? IMG_SavePNG(surf, m_impl->screenshot_path.c_str())
                                                  : SDL_SaveBMP(surf, m_impl->screenshot_path.c_str());
+#endif
         if (!ok)
             ERRORLOG("Screenshot save failed (%s): %s", m_impl->screenshot_path.c_str(), SDL_GetError());
         SDL_DestroySurface(surf);

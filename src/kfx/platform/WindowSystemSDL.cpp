@@ -13,17 +13,19 @@
 #include "bflib_basics.h"
 #include "bflib_video.h"
 #include <SDL3/SDL.h>
+#ifndef KFX_PLATFORM_WII
 #include <SDL3_image/SDL_image.h>
+#endif
 #include "post_inc.h"
 
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(KFX_PLATFORM_WII)
 extern "C" const unsigned char kfx_window_icon_png[];
 extern "C" const unsigned int kfx_window_icon_png_size;
 #endif
 
 static void ApplyWindowIcon(SDL_Window *window)
 {
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(KFX_PLATFORM_WII)
     SDL_Surface *icon = IMG_Load_IO(SDL_IOFromConstMem(kfx_window_icon_png, kfx_window_icon_png_size), true);
     if (icon == nullptr) {
         WARNLOG("Failed to load window icon: %s", SDL_GetError());
@@ -33,8 +35,10 @@ static void ApplyWindowIcon(SDL_Window *window)
         WARNLOG("Failed to window icon: %s", SDL_GetError());
     }
     SDL_DestroySurface(icon);
-#else
+#elif defined(_WIN32)
     // MS Windows executable gets icon from .rc resource
+#else
+    (void)window;
 #endif
 }
 

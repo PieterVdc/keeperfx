@@ -48,7 +48,9 @@ private:
     enum SlotState : uint32_t { Free = 0, Claimed, Active, Closing };
 
     struct Slot {
+#if !defined(KFX_PLATFORM_WII)
         static_assert(std::atomic<uint64_t>::is_always_lock_free, "stream slots need lock-free 64-bit atomics");
+#endif
         std::atomic<uint32_t> state{Free};
         uint32_t generation = 0;           // game thread; bumped on every open
         StreamFormat format{};
@@ -61,7 +63,11 @@ private:
         std::atomic<bool> finished{false}; // audio thread
         std::atomic<float> volume{1.0f};
         std::atomic<bool> paused{false};
+#if defined(KFX_PLATFORM_WII)
+        std::atomic<uint32_t> consumed{0};
+#else
         std::atomic<uint64_t> consumed{0};
+#endif
         std::atomic<uint32_t> underrun_count{0};
     };
 

@@ -4,7 +4,11 @@
 
 #include <atomic>
 
+#if defined(KFX_PLATFORM_WII)
+static std::atomic<uint32_t> s_frame{0};
+#else
 static std::atomic<uint64_t> s_frame{0};
+#endif
 
 uint64_t RendererFrameCounter_Advance()
 {

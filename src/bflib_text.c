@@ -20,7 +20,7 @@
 
 #if defined(_WIN32) || defined(__CYGWIN__)
 #include <windows.h>
-#else
+#elif !defined(KFX_PLATFORM_WII)
 #include <iconv.h>
 #endif
 
@@ -184,6 +184,10 @@ size_t convert_codepage_to_utf8_buffer(const char *src, size_t src_size, char *d
     }
     dst[utf8_len] = '\0';
     return (size_t)utf8_len;
+#elif defined(KFX_PLATFORM_WII)
+    if (dst_size > 0)
+        dst[0] = '\0';
+    return 0;
 #else
 
     iconv_t cd;

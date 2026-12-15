@@ -63,8 +63,12 @@ endif()
 
 # --- Install rules ---------------------------------------------------------
 
-install(TARGETS keeperfx RUNTIME DESTINATION .)
-install(TARGETS keeperfx_hvlog RUNTIME DESTINATION . OPTIONAL)
+if(KFX_PLATFORM_WII)
+    install(FILES "${CMAKE_BINARY_DIR}/keeperfx_wii.dol" DESTINATION .)
+else()
+    install(TARGETS keeperfx RUNTIME DESTINATION .)
+    install(TARGETS keeperfx_hvlog RUNTIME DESTINATION . OPTIONAL)
+endif()
 install(FILES "${CMAKE_BINARY_DIR}/keeperfx.map" DESTINATION . OPTIONAL)
 install(FILES "${CMAKE_BINARY_DIR}/keeperfx_hvlog.map" DESTINATION . OPTIONAL)
 

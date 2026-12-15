@@ -22,7 +22,11 @@
 #define GIT_CUSTOM_ZIP_H
 
 #include "globals.h"
+#ifdef KFX_PLATFORM_WII
+typedef void *unzFile;
+#else
 #include <minizip/unzip.h>
+#endif
 
 #ifdef __cplusplus
 extern "C" {

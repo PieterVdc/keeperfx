@@ -31,6 +31,11 @@
 #include <time.h>
 #include <assert.h>
 
+#if defined(KFX_PLATFORM_WII)
+#define stricmp strcasecmp
+#define strnicmp strncasecmp
+#endif
+
 #if (defined(unix) || defined(__APPLE__)) && !defined(GO32)
 #include <unistd.h>
 #include <signal.h>

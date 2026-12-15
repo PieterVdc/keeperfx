@@ -11,7 +11,9 @@
 #include "kfx/renderer/RenderTaskProducerRegistry.h"
 #include "kfx/renderer/RendererFrameCounter.h"
 #include "bflib_mouse.h"       // LbMouseOnBeginSwap/EndSwap (submits the cursor sprite around present)
+#ifndef KFX_PLATFORM_WII
 #include <SDL3_image/SDL_image.h> // IMG_SavePNG (screenshots)
+#endif
 #include "post_inc.h"
 
 bool RendererSoftware::Init()
@@ -218,13 +220,19 @@ void RendererSoftware::PresentHugeSprite(const struct TbHugeSprite* spr, int32_t
 
 bool RendererSoftware::ScheduleScreenshot(const char* path, int fmt)
 {
+#ifdef KFX_PLATFORM_WII
+    if (fmt == 1)
+        return false;
+#endif
     SDL_Surface* draw_surface = SwDisplaySurfaceGet();
     if (draw_surface == NULL)
         return false;
     bool ok;
     switch (fmt)
     {
+#ifndef KFX_PLATFORM_WII
         case 1:  ok = IMG_SavePNG(draw_surface, path); break;
+#endif
         case 2:  ok = SDL_SaveBMP(draw_surface, path); break;
         default: return false;
     }

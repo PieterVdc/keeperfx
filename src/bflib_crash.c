@@ -27,7 +27,7 @@
 #include "replay.h"
 #include <signal.h>
 #include <stdarg.h>
-#if !defined(_WIN32)
+#if !defined(_WIN32) && !defined(KFX_PLATFORM_WII)
 #define BF_POSIX_CRASH 1
 #endif
 #if defined(_WIN32)
@@ -103,7 +103,7 @@ static const char* sigstr(int s)
 #ifdef SIGPWR
     case SIGPWR : return "Power failure restart (System V)";
 #endif
-#else
+#elif defined(_WIN32)
     case SIGBREAK : return "Ctrl-Break (Win32)";
 #endif
     }
@@ -668,7 +668,7 @@ void LbErrorParachuteInstall(void)
 #ifdef SIGSYS
     signal(SIGSYS,ctrl_handler);
 #endif
-#else
+#elif defined(_WIN32)
     signal(SIGBREAK,ctrl_handler);
 #endif
 #endif

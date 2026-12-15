@@ -15,7 +15,7 @@ function(apply_keeperfx_determinism_flags TARGET)
         return()
     endif()
     target_compile_options(${TARGET} PRIVATE -ffp-contract=off)
-    if(CMAKE_SIZEOF_VOID_P EQUAL 4 AND NOT EMSCRIPTEN)
+    if(CMAKE_SIZEOF_VOID_P EQUAL 4 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(i[3-6]86|x86)$")
         target_compile_options(${TARGET} PRIVATE -msse2 -mfpmath=sse)
     endif()
 endfunction()
@@ -47,6 +47,10 @@ function(apply_keeperfx_warnings TARGET)
             -Wno-format-truncation -Wno-sign-compare
             -g -O3
             $<$<COMPILE_LANGUAGE:C>:-Wno-absolute-value>)
+        if(KFX_PLATFORM_WII)
+            target_compile_options(${TARGET} PRIVATE
+                -fsigned-char -Wno-char-subscripts -msdata=none)
+        endif()
         # Clang (Apple clang, Android NDK) warns about patterns GCC accepts
         # silently and the codebase uses on purpose: partial aggregate
         # initializers, '&'/'|' on booleans (no short-circuit, important for
@@ -96,6 +100,8 @@ function(apply_keeperfx_link_flags TARGET)
             target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++)
             target_link_libraries(${TARGET} PUBLIC -static stdc++ winpthread -dynamic)
         endif()
+    elseif(KFX_PLATFORM_WII)
+        target_link_options(${TARGET} PRIVATE -g -msdata=none)
     else()
         target_link_options(${TARGET} PRIVATE -g -rdynamic)
         if(APPLE)

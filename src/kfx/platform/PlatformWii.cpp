@@ -29,92 +29,12 @@
 
 #include <ogc/disc_io.h>
 
-#include <tuxedo/ppc/exception.h>
-
 #include <ogc/system.h>
 
 /**************** */
 
-#include <unwind.h>
-
-struct BacktraceData
-{
-    int depth;
-};
-
-static _Unwind_Reason_Code trace_callback(
-    struct _Unwind_Context *context,
-    void *arg)
-{
-    BacktraceData *data = (BacktraceData *)arg;
-
-    uintptr_t ip = _Unwind_GetIP(context);
-
-    if (ip)
-    {
-        SYS_Report("#%-2d PC=%08x\n",
-            data->depth,
-            (unsigned int)ip);
-
-        data->depth++;
-    }
-
-    if (data->depth >= 32)
-        return _URC_END_OF_STACK;
-
-    return _URC_NO_REASON;
-}
-
-void dump_backtrace()
-{
-    BacktraceData data = {};
-    SYS_Report("Backtrace:\n");
-
-    _Unwind_Backtrace(trace_callback, &data);
-}
-
-static void my_panic_handler(unsigned exid, PPCContext* ctx)
-{
-
-    SYS_Report("=== KeeperFX exception ===\n");
-    SYS_Report("Exception: %u\n", exid);
-
-    SYS_Report("PC : %08x\n", ctx->pc);
-    SYS_Report("LR : %08x\n", ctx->lr);
-    SYS_Report("CTR: %08x\n", ctx->ctr);
-    SYS_Report("MSR: %08x\n", ctx->msr);
-    SYS_Report("CR : %08x\n", ctx->cr);
-    SYS_Report("XER: %08x\n", ctx->xer);
-
-    for (int i = 0; i < 32; i += 4)
-    {
-        SYS_Report(
-            "r%-2d=%08x r%-2d=%08x r%-2d=%08x r%-2d=%08x\n",
-            i,   ctx->gpr[i],
-            i+1, ctx->gpr[i+1],
-            i+2, ctx->gpr[i+2],
-            i+3, ctx->gpr[i+3]);
-    }
-
-    u32* sp = (u32*)ctx->gpr[1];
-
-    for (int i = 0; i < 8; i++)
-    {
-        SYS_Report("%08x: %08x\n",
-            (u32)&sp[i], sp[i]);
-    }
-
-    while (1)
-    {
-        // wait forever
-    }
-
-
-}
-
 void install_exception_handler(void)
 {
-    PPCExcptCurPanicFn = my_panic_handler;
 }
 
 /***********/
@@ -145,8 +65,8 @@ static void wii_init_filesystem(void)
 
     extern DISC_INTERFACE __io_wiisd;
 
-    SYS_Report("startup=%d\n", __io_wiisd.startup());
-    SYS_Report("isInserted=%d\n", __io_wiisd.isInserted());
+    SYS_Report("startup=%d\n", __io_wiisd.startup(&__io_wiisd));
+    SYS_Report("isInserted=%d\n", __io_wiisd.isInserted(&__io_wiisd));
 
     SYS_Report("WII_FS: wii_init_filesystem entered (build %s)\n", __DATE__ " " __TIME__);
 

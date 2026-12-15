@@ -19,7 +19,11 @@
 
 #include "globals.h"
 #include "bflib_basics.h"
+#ifdef KFX_PLATFORM_WII
+typedef struct lua_State lua_State;
+#else
 #include <lua.h>
+#endif
 
 #ifdef __cplusplus
 extern "C" {
