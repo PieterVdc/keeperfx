@@ -5,10 +5,12 @@
 #include "bflib_netsession.h"
 #include "bflib_sprite.h"
 #include "bflib_video.h"
+#include "config_spritecolors.h"
 #include "creature_graphics.h"
 #include "engine_arrays.h"
 #include "engine_render.h"
 #include "front_simple.h"
+#include "frontend.h"
 #include "gui_draw.h"
 #include "api.h"
 #include "custom_sprites.h"
@@ -21,6 +23,7 @@
 #include "net_main.h"
 #include "net_matchmaking.h"
 #include "net_portforward.h"
+#include "sprites.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -29,6 +32,14 @@ namespace {
 
 TbPixel missing_sprite_data[16 * 16] = {};
 const TbSprite missing_sprite = { missing_sprite_data, 16, 16 };
+
+const TbSprite *available_sprite(const TbSpriteSheet *sheet, short index)
+{
+    if (index >= 0 && index < num_sprites(sheet)) {
+        return get_sprite(sheet, index);
+    }
+    return &missing_sprite;
+}
 
 TbError unavailable_net_init(NetDropCallback)
 {
@@ -163,11 +174,17 @@ struct TbSpriteSheet *load_custom_ensigns_into_sheet(struct TbSpriteSheet *sheet
     return sheet;
 }
 const struct TbSprite *get_custom_ensign_sprite(struct TbSpriteSheet *, short, int) { return &missing_sprite; }
-const struct TbSprite *get_button_sprite_for_player(short, PlayerNumber) { return &missing_sprite; }
-const struct TbSprite *get_button_sprite(short) { return &missing_sprite; }
-const struct TbSprite *get_frontend_sprite(short) { return &missing_sprite; }
+const struct TbSprite *get_button_sprite_for_player(short index, PlayerNumber player)
+{
+    return get_button_sprite(get_player_colored_button_sprite_idx(index, player));
+}
+const struct TbSprite *get_button_sprite(short index)
+{
+    return index < GUI_BUTTON_SPRITES_COUNT ? available_sprite(button_sprites, index) : &missing_sprite;
+}
+const struct TbSprite *get_frontend_sprite(short index) { return available_sprite(frontend_sprite, index); }
 const struct TbSprite *get_new_icon_sprite(short) { return &missing_sprite; }
-const struct TbSprite *get_panel_sprite(short) { return &missing_sprite; }
+const struct TbSprite *get_panel_sprite(short index) { return available_sprite(gui_panel_sprites, index); }
 struct TbSpriteSheet *load_custom_sheet_from_zip(const char *, const unsigned char *) { return nullptr; }
 int is_custom_icon(short) { return false; }
 int get_custom_icon_frame_count(short) { return 0; }
