@@ -57,6 +57,7 @@ set(KFX_TARGETS keeperfx keeperfx_hvlog)
 
 if(KFX_PLATFORM_WII)
     if(NOT ELF2DOL_EXE)
+        message(FATAL_ERROR "elf2dol was not found; install devkitPPC tools for Wii builds")
     endif()
     set_target_properties(keeperfx PROPERTIES OUTPUT_NAME keeperfx_wii SUFFIX ".elf")
     set_target_properties(keeperfx_hvlog PROPERTIES OUTPUT_NAME keeperfx_hvlog_wii SUFFIX ".elf")
