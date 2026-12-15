@@ -30,6 +30,7 @@
 #include <ogc/disc_io.h>
 
 #include <ogc/system.h>
+#include <wiikeyboard/keyboard.h>
 
 /**************** */
 
@@ -38,6 +39,11 @@ void install_exception_handler(void)
 }
 
 /***********/
+
+static void wii_deinit_keyboard(void)
+{
+    KEYBOARD_Deinit();
+}
 
 static void wii_bootstrap_banner(void)
 {
@@ -212,6 +218,17 @@ extern "C" int main(int argc, char *argv[])
     install_exception_handler();
     wii_init_filesystem();
     wii_bootstrap_banner();
+
+    const s32 keyboard_result = KEYBOARD_Init(nullptr);
+    if (keyboard_result != 0) {
+        SYS_Report("WII: keyboard initialization failed: %d\n", keyboard_result);
+        return EXIT_FAILURE;
+    }
+    if (atexit(wii_deinit_keyboard) != 0) {
+        SYS_Report("WII: failed to register keyboard cleanup\n");
+        KEYBOARD_Deinit();
+        return EXIT_FAILURE;
+    }
 
     int result = kfxmain(safe_argc, safe_argv);
     SYS_Report("WII_WRAP: end\n");
