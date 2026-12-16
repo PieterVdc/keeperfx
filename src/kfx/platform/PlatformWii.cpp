@@ -31,6 +31,7 @@
 
 #include <ogc/system.h>
 #include <wiikeyboard/keyboard.h>
+#include <wiiuse/wpad.h>
 
 /**************** */
 
@@ -43,6 +44,11 @@ void install_exception_handler(void)
 static void wii_deinit_keyboard(void)
 {
     KEYBOARD_Deinit();
+}
+
+static void wii_deinit_controllers(void)
+{
+    WPAD_Shutdown();
 }
 
 static void wii_bootstrap_banner(void)
@@ -218,6 +224,17 @@ extern "C" int main(int argc, char *argv[])
     install_exception_handler();
     wii_init_filesystem();
     wii_bootstrap_banner();
+
+    const s32 controller_result = WPAD_Init();
+    if (controller_result != WPAD_ERR_NONE) {
+        SYS_Report("WII: controller initialization failed: %d\n", controller_result);
+        return EXIT_FAILURE;
+    }
+    if (atexit(wii_deinit_controllers) != 0) {
+        SYS_Report("WII: failed to register controller cleanup\n");
+        WPAD_Shutdown();
+        return EXIT_FAILURE;
+    }
 
     const s32 keyboard_result = KEYBOARD_Init(nullptr);
     if (keyboard_result != 0) {
