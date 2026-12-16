@@ -284,12 +284,12 @@ static void poll_controller_mouse_movement(float nx, float ny)
 
 void update_controller_inputs()
 {
+    poll_controller_mouse_clicks();
     if (!controller_connected())
     {
         return;
     }
 
-    poll_controller_mouse_clicks();
     float mouse_x = get_game_key_axis_value(Gkey_MouseRight, false) - get_game_key_axis_value(Gkey_MouseLeft, false);
     float mouse_y = get_game_key_axis_value(Gkey_MouseDown, false) - get_game_key_axis_value(Gkey_MouseUp, false);
     poll_controller_mouse_movement(mouse_x, mouse_y);

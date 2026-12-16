@@ -40,6 +40,12 @@ static void open_controller(SDL_JoystickID id)
     if (controller)
         return;
     controller = SDL_OpenGamepad(id);
+    if (!controller) {
+        WARNLOG("Could not open gamepad %u: %s", (unsigned int)id, SDL_GetError());
+    } else {
+        const char* name = SDL_GetGamepadName(controller);
+        SYNCLOG("Gamepad connected: %s", name ? name : "Unknown");
+    }
 }
 
 static void close_controller()
@@ -47,7 +53,20 @@ static void close_controller()
     if (controller) {
         SDL_CloseGamepad(controller);
         controller = NULL;
+        internal_button_state = 0;
+        controller_button_state = 0;
     }
+}
+
+static void open_available_controller(SDL_JoystickID excluded_id)
+{
+    int count = 0;
+    SDL_JoystickID* gamepads = SDL_GetGamepads(&count);
+    for (int i = 0; gamepads && i < count && !controller; i++) {
+        if (gamepads[i] != excluded_id)
+            open_controller(gamepads[i]);
+    }
+    SDL_free(gamepads);
 }
 
 static TbControllerButtons SDL_gamepadbutton_to_controllerbutton(SDL_GamepadButton button)
@@ -101,6 +120,9 @@ void JEvent(const SDL_Event *ev)
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
     case SDL_EVENT_GAMEPAD_BUTTON_UP:
     {
+        if (!controller || ev->gbutton.which != SDL_GetGamepadID(controller))
+            break;
+        last_used_input_device = ID_Controller;
         SDL_GamepadButton button_val = (SDL_GamepadButton)ev->gbutton.button;
         TbControllerButtons controller_btn = SDL_gamepadbutton_to_controllerbutton(button_val);
 
@@ -126,17 +148,23 @@ void JEvent(const SDL_Event *ev)
         open_controller(ev->gdevice.which);
         break;
     case SDL_EVENT_GAMEPAD_REMOVED:
-        close_controller();
+        if (controller && ev->gdevice.which == SDL_GetGamepadID(controller)) {
+            close_controller();
+            open_available_controller(ev->gdevice.which);
+        }
         break;
     case SDL_EVENT_GAMEPAD_AXIS_MOTION:
         {
+            if (!controller || ev->gaxis.which != SDL_GetGamepadID(controller))
+                break;
+            last_used_input_device = ID_Controller;
             SDL_GamepadAxis axis = (SDL_GamepadAxis)ev->gaxis.axis;
             TbControllerButtons btn_pos = SDL_axis_to_controllerbutton(axis, 1);
             TbControllerButtons btn_neg = SDL_axis_to_controllerbutton(axis, -1);
 
             if (ev->gaxis.value > 10000)
             {
-                if (btn_neg != CBtn_NONE) {
+                if (btn_neg != CBtn_NONE && btn_neg != btn_pos) {
                     controller_button_state &= ~btn_neg;
                     internal_button_state &= ~btn_neg;
                 }
@@ -193,21 +221,7 @@ void init_controller_input()
     }
     SDL_AddGamepadMappingsFromFile(prepare_file_path(FGrp_FxData, "gamecontrollerdb.txt"));
 
-    // Open the first available gamepad, if any.
-    int count = 0;
-    SDL_JoystickID* gamepads = SDL_GetGamepads(&count);
-    if (gamepads && count > 0)
-    {
-        controller = SDL_OpenGamepad(gamepads[0]);
-        if (controller == NULL) {
-            WARNLOG("Could not open gamepad 0: %s", SDL_GetError());
-        } else {
-            const char* name = SDL_GetGamepadName(controller);
-            SYNCLOG("Gamepad connected: %s", name ? name : "Unknown");
-        }
-    }
-    if (gamepads)
-        SDL_free(gamepads);
+    open_available_controller(0);
 }
 
 float cbtn_axis_value(TbControllerButtons btn)
